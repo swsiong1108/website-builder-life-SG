@@ -102,6 +102,18 @@ npm run dev
 
 Open `http://localhost:5173`, enter a prompt, and click **Generate UI**.
 
+### Testing
+
+**Render + accessibility smoke test (Playwright, no API key needed).** Renders a fixed sample layout (`src/__fixtures__/sample-layout.ts`) in a real browser via `preview-fixture.html` and asserts it mounts with no console/page errors, shows content from every component family, passes axe-core with no critical violations, and captures a screenshot. This verifies the *renderer* — the part Zod validation can't cover — deterministically and for free.
+
+```bash
+cd frontend
+npx playwright install --with-deps chromium   # first time only (installs the browser + OS libs)
+npm run test:e2e
+```
+
+The Zod schema/validation layer also has an offline unit check (see the validation discussion above); together they cover "is the data valid" (Zod) and "does it actually render" (Playwright).
+
 ---
 
 ## Pipeline walkthrough
