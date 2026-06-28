@@ -13,6 +13,9 @@ import {
   Tag,
   Avatar,
   Divider,
+  Breadcrumb,
+  Navbar,
+  NavbarProps,
 } from '@lifesg/react-design-system'
 
 /**
@@ -71,16 +74,34 @@ function GridChildren({ node }: { node: LayoutNode }) {
 function NavbarComp({ props }: { props: Record<string, unknown> }) {
   const links = Array.isArray(props.links) ? (props.links as string[]) : []
   return (
-    <Layout.Section style={{ background: '#fff', borderBottom: '1px solid #e4e7ec' }}>
+<Layout.Section
+      style={{
+        background: '#fff',
+        borderBottom: '1px solid #e4e7ec',
+        padding: '0 1rem',
+      }}
+    >
       <Layout.Container
         type="flex"
-        style={{ alignItems: 'center', justifyContent: 'space-between', padding: '1rem 0' }}
+        style={{
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          padding: '1rem 0',
+        }}
       >
         <Typography.HeadingXS>{String(props.brand ?? 'MySite')}</Typography.HeadingXS>
-        <nav style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap' }}>
-          {links.map((l) => (
-            <Typography.LinkMD key={l} href="#">
-              {l}
+        
+        <nav
+          style={{
+            display: 'flex',
+            gap: '1.5rem',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+          }}
+        >
+          {links.map((link) => (
+            <Typography.LinkMD key={link} href="#">
+              {link}
             </Typography.LinkMD>
           ))}
         </nav>
@@ -88,6 +109,7 @@ function NavbarComp({ props }: { props: Record<string, unknown> }) {
     </Layout.Section>
   )
 }
+
 
 function HeroComp({ props }: { props: Record<string, unknown> }) {
   return (
@@ -257,6 +279,192 @@ function DividerComp() {
       <Divider />
     </div>
   )
+}
+
+function CTAComp({ props }: { props: Record<string, unknown> }) {
+  return (
+    <div style={{ background: '#e8f0fe', borderRadius: '12px', padding: '2.5rem', textAlign: 'center' }}>
+      <Typography.HeadingMD style={{ marginBottom: '0.5rem' }}>{String(props.heading ?? '')}</Typography.HeadingMD>
+      {!!props.subtitle && (
+        <Typography.BodyMD style={{ color: '#475467', marginBottom: '1.25rem' }}>{String(props.subtitle)}</Typography.BodyMD>
+      )}
+      {!!props.ctaLabel && <Button.Default>{String(props.ctaLabel)}</Button.Default>}
+    </div>
+  )
+}
+
+function StatComp({ props }: { props: Record<string, unknown> }) {
+  return (
+    <div style={{ textAlign: 'center', padding: '1rem' }}>
+      <Typography.HeadingXXL style={{ color: '#1c76d5' }}>{String(props.value ?? '')}</Typography.HeadingXXL>
+      <Typography.BodySM style={{ color: '#667085' }}>{String(props.label ?? '')}</Typography.BodySM>
+    </div>
+  )
+}
+
+function PricingCardComp({ props }: { props: Record<string, unknown> }) {
+  const features = Array.isArray(props.features) ? (props.features as string[]) : []
+  return (
+    <Card style={{ padding: '1.5rem', height: '100%' }}>
+      <Typography.HeadingSM>{String(props.title ?? '')}</Typography.HeadingSM>
+      <div style={{ margin: '0.75rem 0' }}>
+        <Typography.HeadingLG style={{ display: 'inline' }}>{String(props.price ?? '')}</Typography.HeadingLG>
+        {!!props.period && <Typography.BodySM style={{ display: 'inline', color: '#667085' }}> /{String(props.period)}</Typography.BodySM>}
+      </div>
+      <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 1rem' }}>
+        {features.map((f, i) => (
+          <li key={i} style={{ padding: '0.25rem 0' }}>
+            <Typography.BodySM>✓ {f}</Typography.BodySM>
+          </li>
+        ))}
+      </ul>
+      {!!props.ctaLabel && <Button.Default>{String(props.ctaLabel)}</Button.Default>}
+    </Card>
+  )
+}
+
+function FeatureItemComp({ props }: { props: Record<string, unknown> }) {
+  return (
+    <div style={{ padding: '1rem' }}>
+      {!!props.icon && <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>{String(props.icon)}</div>}
+      <Typography.HeadingSM style={{ marginBottom: '0.35rem' }}>{String(props.title ?? '')}</Typography.HeadingSM>
+      {!!props.description && <Typography.BodySM style={{ color: '#475467' }}>{String(props.description)}</Typography.BodySM>}
+    </div>
+  )
+}
+
+function ListComp({ props }: { props: Record<string, unknown> }) {
+  const bullets = Array.isArray(props.bullets) ? (props.bullets as string[]) : []
+  return (
+    <ul style={{ paddingLeft: '1.25rem', margin: 0 }}>
+      {bullets.map((b, i) => (
+        <li key={i} style={{ padding: '0.2rem 0' }}>
+          <Typography.BodyMD style={{ display: 'inline' }}>{b}</Typography.BodyMD>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function ChecklistComp({ props }: { props: Record<string, unknown> }) {
+  const checks = Array.isArray(props.checks) ? (props.checks as string[]) : []
+  return (
+    <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+      {checks.map((c, i) => (
+        <li key={i} style={{ padding: '0.3rem 0' }}>
+          <Typography.BodyMD style={{ display: 'inline' }}>
+            <span style={{ color: '#2e7d32', fontWeight: 700 }}>✓ </span>
+            {c}
+          </Typography.BodyMD>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function QuoteComp({ props }: { props: Record<string, unknown> }) {
+  return (
+    <blockquote style={{ margin: 0, borderLeft: '4px solid #1c76d5', paddingLeft: '1.25rem' }}>
+      <Typography.HeadingSM style={{ fontStyle: 'italic', fontWeight: 400 }}>“{String(props.quote ?? '')}”</Typography.HeadingSM>
+      {!!props.attribution && <Typography.BodySM style={{ color: '#667085', marginTop: '0.5rem' }}>— {String(props.attribution)}</Typography.BodySM>}
+    </blockquote>
+  )
+}
+
+function LogoStripComp({ props }: { props: Record<string, unknown> }) {
+  const logos = Array.isArray(props.logos) ? (props.logos as string[]) : []
+  return (
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '2rem', alignItems: 'center', justifyContent: 'center' }}>
+      {logos.map((l, i) => (
+        <Typography.HeadingXS key={i} style={{ color: '#98a2b3' }}>{l}</Typography.HeadingXS>
+      ))}
+    </div>
+  )
+}
+
+function ContactInfoComp({ props }: { props: Record<string, unknown> }) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+      {!!props.email && <Typography.BodyMD>✉️ {String(props.email)}</Typography.BodyMD>}
+      {!!props.phone && <Typography.BodyMD>📞 {String(props.phone)}</Typography.BodyMD>}
+      {!!props.address && <Typography.BodyMD>📍 {String(props.address)}</Typography.BodyMD>}
+    </div>
+  )
+}
+
+function SocialLinksComp({ props }: { props: Record<string, unknown> }) {
+  const platforms = Array.isArray(props.platforms) ? (props.platforms as string[]) : []
+  return (
+    <div style={{ display: 'flex', gap: '1.25rem', flexWrap: 'wrap' }}>
+      {platforms.map((p) => (
+        <Typography.LinkMD key={p} href="#">{p}</Typography.LinkMD>
+      ))}
+    </div>
+  )
+}
+
+function ImageComp({ props }: { props: Record<string, unknown> }) {
+  return (
+    <figure style={{ margin: 0 }}>
+      <img
+        src={String(props.src ?? '')}
+        alt={String(props.alt ?? '')}
+        style={{ maxWidth: '100%', borderRadius: '8px', display: 'block' }}
+      />
+      {!!props.caption && (
+        <Typography.BodySM style={{ color: '#667085', marginTop: '0.5rem' }}>{String(props.caption)}</Typography.BodySM>
+      )}
+    </figure>
+  )
+}
+
+function GalleryComp({ props }: { props: Record<string, unknown> }) {
+  const images = Array.isArray(props.images) ? (props.images as string[]) : []
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(180px,1fr))', gap: '1rem' }}>
+      {images.map((src, i) => (
+        <img key={i} src={src} alt="" style={{ width: '100%', borderRadius: '8px', display: 'block' }} />
+      ))}
+    </div>
+  )
+}
+
+function NewsletterComp({ props }: { props: Record<string, unknown> }) {
+  return (
+    <div style={{ background: '#f4f6f9', borderRadius: '12px', padding: '2rem', textAlign: 'center' }}>
+      <Typography.HeadingSM style={{ marginBottom: '1rem' }}>{String(props.heading ?? '')}</Typography.HeadingSM>
+      <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+        <input
+          type="email"
+          placeholder="you@example.com"
+          readOnly
+          style={{ padding: '0.6rem 0.9rem', border: '1px solid #d0d5dd', borderRadius: '8px', minWidth: '220px' }}
+        />
+        <Button.Default>{String(props.ctaLabel ?? 'Subscribe')}</Button.Default>
+      </div>
+    </div>
+  )
+}
+
+function TeamMemberComp({ props }: { props: Record<string, unknown> }) {
+  const name = String(props.name ?? '')
+  const initials =
+    name.split(/\s+/).map((w) => w[0]).filter(Boolean).join('').slice(0, 2).toUpperCase() || '?'
+  return (
+    <Card style={{ padding: '1.5rem', height: '100%', textAlign: 'center' }}>
+      <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.75rem' }}>
+        <Avatar>{initials}</Avatar>
+      </div>
+      <Typography.BodyMD weight="semibold">{name}</Typography.BodyMD>
+      {!!props.role && <Typography.BodySM style={{ color: '#1c76d5' }}>{String(props.role)}</Typography.BodySM>}
+      {!!props.bio && <Typography.BodyXS style={{ color: '#667085', marginTop: '0.5rem' }}>{String(props.bio)}</Typography.BodyXS>}
+    </Card>
+  )
+}
+
+function BreadcrumbComp({ props }: { props: Record<string, unknown> }) {
+  const links = Array.isArray(props.links) ? (props.links as string[]) : []
+  return <Breadcrumb links={links.map((l) => ({ children: l, href: '#' })) as any} />
 }
 
 function FooterComp({ props }: { props: Record<string, unknown> }) {
