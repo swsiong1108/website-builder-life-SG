@@ -1,6 +1,15 @@
 import React from 'react'
 import type { LayoutNode } from '../lib/types'
-import { Button, Typography, Card, Alert, Layout, Footer } from '@lifesg/react-design-system'
+import {
+  Button,
+  Typography,
+  Card,
+  Alert,
+  Layout,
+  Footer,
+  Accordion,
+  NotificationBanner,
+} from '@lifesg/react-design-system'
 
 /**
  * Schema-driven renderer: maps each validated LayoutNode to a real LifeSG
@@ -154,6 +163,30 @@ function AlertComp({ props }: { props: Record<string, unknown> }) {
   return <Alert type={type}>{String(props.message ?? '')}</Alert>
 }
 
+interface FaqItem {
+  question?: string
+  answer?: string
+}
+
+function AccordionComp({ props }: { props: Record<string, unknown> }) {
+  const items = Array.isArray(props.items) ? (props.items as FaqItem[]) : []
+  return (
+    <Accordion initialDisplay="collapse-all">
+      {items.map((item, i) => (
+        <Accordion.Item key={i} title={String(item.question ?? '')}>
+          <Typography.BodyMD style={{ padding: '0.5rem 0' }}>
+            {String(item.answer ?? '')}
+          </Typography.BodyMD>
+        </Accordion.Item>
+      ))}
+    </Accordion>
+  )
+}
+
+function NotificationBannerComp({ props }: { props: Record<string, unknown> }) {
+  return <NotificationBanner>{String(props.message ?? '')}</NotificationBanner>
+}
+
 function FooterComp({ props }: { props: Record<string, unknown> }) {
   const links = Array.isArray(props.links) ? (props.links as string[]) : []
   const year = new Date().getFullYear()
@@ -182,6 +215,10 @@ export function RenderNode({ node }: { node: LayoutNode }) {
       return <TextComp props={node.props} />
     case 'Alert':
       return <AlertComp props={node.props} />
+    case 'Accordion':
+      return <AccordionComp props={node.props} />
+    case 'NotificationBanner':
+      return <NotificationBannerComp props={node.props} />
     case 'Footer':
       return <FooterComp props={node.props} />
     // A bare Grid at top level (no Section wrapper) — render it inside a band.

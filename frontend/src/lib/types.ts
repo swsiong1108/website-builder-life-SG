@@ -7,6 +7,8 @@ export type ComponentName =
   | 'Text'
   | 'Button'
   | 'Alert'
+  | 'Accordion'
+  | 'NotificationBanner'
   | 'Footer'
 
 export interface LayoutNode {

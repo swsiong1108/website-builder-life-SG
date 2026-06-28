@@ -36,6 +36,8 @@ The generated preview is built **entirely from LifeSG components** — the rende
 | `Layout.Section` / `Layout.Container` / `Layout.ColDiv` | Every Navbar / Hero / Section, and the responsive Grid | LifeSG's native 12-column responsive grid handles desktop/mobile breakpoints with zero custom media queries |
 | `Card` | Generated cards | Native LifeSG card surface (border, radius, elevation from theme tokens) |
 | `Alert` | Generated callouts | LifeSG's coloured alert with `info` / `success` / `warning` / `error` types |
+| `Accordion` | Generated FAQ sections | LifeSG accordion for expandable Q&A |
+| `NotificationBanner` | Top-of-page announcements | LifeSG's full-width banner |
 | `Button.Default` | Hero CTA, card links, PromptArea CTA | Primary action — supports `default` / `secondary` / `light` / `link` styleTypes |
 | `Typography.*` (`HeadingXXL…XS`, `BodyBL…SM`, `LinkMD`) | All headings, body copy, nav links | Consistent type scale and link styling from the design system |
 | `Footer` | Generated page footer | Native LifeSG footer with copyright and link columns |
@@ -98,7 +100,9 @@ Open `http://localhost:5173`, enter a prompt, and click **Generate UI**.
 
 2. **generate** — An LLM call (`gpt-4o`) uses the intent to produce a `LayoutSchema` JSON object constrained to the component allowlist. It receives a detailed props guide in its system prompt so it knows exactly what each component accepts.
 
-3. **validate** — **No LLM.** A Zod schema walks the nested node tree: is every `component` one of the renderable allowlist values? Are `id`, `props` and `children` shaped correctly? The allowlist is identical to the set the frontend can render (see `registry/catalog.ts`), so a layout that validates is always fully renderable — the validator never passes a component the UI would drop.
+2a. **structured outputs** — Generation uses OpenAI Structured Outputs (`response_format: json_schema`, `strict: true`), built from the component registry. Constrained decoding means the model physically cannot emit a token that breaks the schema, so the layout is well-formed *before* validation runs. If the endpoint rejects strict mode the node falls back to JSON mode, with the steps below as the safety net.
+
+3. **validate** — **No LLM.** A Zod schema walks the nested node tree and validates **each node's props against that component's own schema** (e.g. `Grid.columns` must be 2–4, `Alert.type` must be a known value), not just that the component name is allowed. The allowlist is identical to the set the frontend can render (see `registry/catalog.ts`), so a layout that validates is always fully renderable. Strict mode guarantees structure + vocabulary; this gate guarantees per-component semantics.
 
 4. **repair** — Only runs if validation fails. The Zod error messages are fed back to the LLM (`gpt-4o`) which fixes the specific issues. Capped at 2 retries to prevent infinite loops.
 
@@ -120,9 +124,10 @@ website-builder/
 │       │       ├── validate.ts   # Zod validation (no LLM)
 │       │       └── repair.ts     # LLM-assisted fix loop
 │       ├── registry/
-│       │   ├── catalog.ts        # Single source of truth: component specs
+│       │   ├── catalog.ts        # Component registry: specs + per-component prop schemas
+│       │   ├── response-schema.ts # Strict structured-output JSON schema builder
 │       │   ├── types.ts          # LayoutSchema interfaces
-│       │   └── components.ts     # Zod schema + allowlist
+│       │   └── components.ts     # Zod schema (per-component props) + allowlist
 │       └── routes/generate.ts    # POST /api/generate
 └── frontend/
     └── src/

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import type { ComponentName } from './types'
-import { RENDERABLE_COMPONENTS } from './catalog'
+import { RENDERABLE_COMPONENTS, SPEC_BY_NAME } from './catalog'
 
 /**
  * The allowlist of components the generator may use and the validator accepts.
@@ -29,19 +29,38 @@ export function setAllowedComponents(components: string[]): void {
  */
 export function createLayoutSchema() {
   const LayoutNodeSchema: z.ZodType<any> = z.lazy(() =>
-    z.object({
-      id: z.string().min(1, 'Node id is required'),
-      component: z
-        .string()
-        .refine(
-          (val) => ALLOWED_COMPONENTS.includes(val as ComponentName),
-          (val) => ({
-            message: `Component "${val}" is not in the allowed list. Allowed: ${ALLOWED_COMPONENTS.join(', ')}`,
-          })
-        ),
-      props: z.record(z.unknown()),
-      children: z.array(LayoutNodeSchema).optional(),
-    })
+    z
+      .object({
+        id: z.string().min(1, 'Node id is required'),
+        component: z
+          .string()
+          .refine(
+            (val) => ALLOWED_COMPONENTS.includes(val as ComponentName),
+            (val) => ({
+              message: `Component "${val}" is not in the allowed list. Allowed: ${ALLOWED_COMPONENTS.join(', ')}`,
+            })
+          ),
+        props: z.record(z.unknown()),
+        children: z.array(LayoutNodeSchema).optional(),
+      })
+      // Second layer: validate props against the component's own schema. The
+      // structural check above only proves the component name is allowed; this
+      // proves the props are actually correct for that component (the part
+      // constrained decoding alone cannot guarantee).
+      .superRefine((node, ctx) => {
+        const spec = SPEC_BY_NAME[node.component]
+        if (!spec) return
+        const result = spec.propsSchema.safeParse(node.props)
+        if (!result.success) {
+          for (const issue of result.error.issues) {
+            ctx.addIssue({
+              code: z.ZodIssueCode.custom,
+              path: ['props', ...issue.path],
+              message: `${node.component}: ${issue.message}`,
+            })
+          }
+        }
+      })
   )
 
   return z.object({
