@@ -29,9 +29,9 @@ const ALWAYS = ['Section', 'Grid']
 const STRUCTURAL = ['Navbar', 'Hero', 'Footer']
 const KIND_COMPONENT: Record<string, string> = { navbar: 'Navbar', hero: 'Hero', footer: 'Footer' }
 
-// Image/Gallery need real asset URLs we don't have, so they always render blank.
-// Exclude them from generation; visual content becomes Cards instead.
-const CONTENT_EXCLUDED = [...STRUCTURAL, 'Image', 'Gallery']
+// Content sections may use any non-structural component. Image/Gallery are
+// allowed — the renderer fills them with placeholder photos, so they're safe.
+const CONTENT_EXCLUDED = [...STRUCTURAL]
 
 export const SectionState = Annotation.Root({
   index: Annotation<number>({ reducer: (_, y) => y, default: () => 0 }),

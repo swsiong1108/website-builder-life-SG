@@ -389,14 +389,39 @@ function SocialLinksComp({ props }: { props: Record<string, unknown> }) {
   )
 }
 
+// The LLM can't supply real image files, so Image/Gallery use a dummy photo
+// (deterministic per seed) and fall back to an inline-SVG placeholder if the
+// dummy host can't be reached (offline) — never a broken/blank image.
+function dummyPhoto(seed: string, w = 600, h = 400): string {
+  return `https://picsum.photos/seed/${encodeURIComponent(seed)}/${w}/${h}`
+}
+
+const PLACEHOLDER_SVG =
+  'data:image/svg+xml,' +
+  encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="#eef1f5"/><g fill="#b6bfca"><circle cx="220" cy="170" r="42"/><path d="M120 320l110-120 70 70 80-60 100 110z"/></g><text x="300" y="370" font-family="sans-serif" font-size="20" fill="#98a2b3" text-anchor="middle">Image</text></svg>`
+  )
+
+function DummyImg({ seed, alt, w, h }: { seed: string; alt: string; w?: number; h?: number }) {
+  return (
+    <img
+      src={dummyPhoto(seed, w, h)}
+      alt={alt}
+      loading="lazy"
+      onError={(e) => {
+        e.currentTarget.onerror = null
+        e.currentTarget.src = PLACEHOLDER_SVG
+      }}
+      style={{ width: '100%', borderRadius: '8px', display: 'block', objectFit: 'cover' }}
+    />
+  )
+}
+
 function ImageComp({ props }: { props: Record<string, unknown> }) {
+  const alt = String(props.alt ?? props.caption ?? 'Image')
   return (
     <figure style={{ margin: 0 }}>
-      <img
-        src={String(props.src ?? '')}
-        alt={String(props.alt ?? '')}
-        style={{ maxWidth: '100%', borderRadius: '8px', display: 'block' }}
-      />
+      <DummyImg seed={alt} alt={alt} />
       {!!props.caption && (
         <Typography.BodySM style={{ color: '#667085', marginTop: '0.5rem' }}>{String(props.caption)}</Typography.BodySM>
       )}
@@ -406,10 +431,11 @@ function ImageComp({ props }: { props: Record<string, unknown> }) {
 
 function GalleryComp({ props }: { props: Record<string, unknown> }) {
   const images = Array.isArray(props.images) ? (props.images as string[]) : []
+  const items = images.length ? images : ['1', '2', '3', '4', '5', '6']
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(180px,1fr))', gap: '1rem' }}>
-      {images.map((src, i) => (
-        <img key={i} src={src} alt="" style={{ width: '100%', borderRadius: '8px', display: 'block' }} />
+      {items.map((s, i) => (
+        <DummyImg key={i} seed={`${s}-${i}`} alt="" w={400} h={300} />
       ))}
     </div>
   )
