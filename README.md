@@ -48,6 +48,10 @@ The generated preview is built **entirely from LifeSG components** — the rende
 | `Alert` | Generated callouts | LifeSG's coloured alert with `info` / `success` / `warning` / `error` types |
 | `Accordion` | Generated FAQ sections | LifeSG accordion for expandable Q&A |
 | `NotificationBanner` | Top-of-page announcements | LifeSG's full-width banner |
+| `Timeline` | "How it works" / process steps | LifeSG numbered timeline |
+| `Tag` | Feature/category pills (`Tags`) | LifeSG tag, rendered in rows |
+| `Avatar` | Testimonial author (`Testimonial`) | LifeSG avatar + Typography quote |
+| `Divider` | Section separators | LifeSG divider |
 | `Button.Default` | Hero CTA, card links, PromptArea CTA | Primary action — supports `default` / `secondary` / `light` / `link` styleTypes |
 | `Typography.*` (`HeadingXXL…XS`, `BodyBL…SM`, `LinkMD`) | All headings, body copy, nav links | Consistent type scale and link styling from the design system |
 | `Footer` | Generated page footer | Native LifeSG footer with copyright and link columns |

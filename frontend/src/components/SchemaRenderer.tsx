@@ -9,6 +9,10 @@ import {
   Footer,
   Accordion,
   NotificationBanner,
+  Timeline,
+  Tag,
+  Avatar,
+  Divider,
 } from '@lifesg/react-design-system'
 
 /**
@@ -187,6 +191,74 @@ function NotificationBannerComp({ props }: { props: Record<string, unknown> }) {
   return <NotificationBanner>{String(props.message ?? '')}</NotificationBanner>
 }
 
+interface Step {
+  title?: string
+  content?: string
+}
+
+function TimelineComp({ props }: { props: Record<string, unknown> }) {
+  const steps = Array.isArray(props.steps) ? (props.steps as Step[]) : []
+  return (
+    <Timeline
+      title={props.title ? String(props.title) : undefined}
+      items={steps.map((s) => ({
+        title: String(s.title ?? ''),
+        content: String(s.content ?? ''),
+        variant: 'numeric' as const,
+      }))}
+    />
+  )
+}
+
+function TagsComp({ props }: { props: Record<string, unknown> }) {
+  const labels = Array.isArray(props.labels) ? (props.labels as string[]) : []
+  return (
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+      {labels.map((l, i) => (
+        <Tag key={i} type="solid" colorType="primary">
+          {l}
+        </Tag>
+      ))}
+    </div>
+  )
+}
+
+function TestimonialComp({ props }: { props: Record<string, unknown> }) {
+  const author = String(props.author ?? '')
+  const initials =
+    author
+      .split(/\s+/)
+      .map((w) => w[0])
+      .filter(Boolean)
+      .join('')
+      .slice(0, 2)
+      .toUpperCase() || '?'
+  return (
+    <Card style={{ padding: '1.5rem', height: '100%' }}>
+      <Typography.BodyMD style={{ fontStyle: 'italic', marginBottom: '1rem' }}>
+        “{String(props.quote ?? '')}”
+      </Typography.BodyMD>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+        <Avatar>{initials}</Avatar>
+        <div>
+          <Typography.BodySM weight="semibold">{author}</Typography.BodySM>
+          {!!props.role && (
+            <Typography.BodyXS style={{ color: '#667085' }}>{String(props.role)}</Typography.BodyXS>
+          )}
+        </div>
+      </div>
+    </Card>
+  )
+}
+
+function DividerComp() {
+  return (
+    <div style={{ padding: '0.5rem 0' }}>
+      <Divider />
+    </div>
+  )
+}
+
 function FooterComp({ props }: { props: Record<string, unknown> }) {
   const links = Array.isArray(props.links) ? (props.links as string[]) : []
   const year = new Date().getFullYear()
@@ -219,6 +291,14 @@ export function RenderNode({ node }: { node: LayoutNode }) {
       return <AccordionComp props={node.props} />
     case 'NotificationBanner':
       return <NotificationBannerComp props={node.props} />
+    case 'Timeline':
+      return <TimelineComp props={node.props} />
+    case 'Tags':
+      return <TagsComp props={node.props} />
+    case 'Testimonial':
+      return <TestimonialComp props={node.props} />
+    case 'Divider':
+      return <DividerComp />
     case 'Footer':
       return <FooterComp props={node.props} />
     // A bare Grid at top level (no Section wrapper) — render it inside a band.

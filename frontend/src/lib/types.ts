@@ -9,6 +9,10 @@ export type ComponentName =
   | 'Alert'
   | 'Accordion'
   | 'NotificationBanner'
+  | 'Timeline'
+  | 'Tags'
+  | 'Testimonial'
+  | 'Divider'
   | 'Footer'
 
 export interface LayoutNode {
