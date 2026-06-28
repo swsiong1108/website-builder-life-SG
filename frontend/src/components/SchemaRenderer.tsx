@@ -187,13 +187,20 @@ interface FaqItem {
 
 function AccordionComp({ props }: { props: Record<string, unknown> }) {
   const items = Array.isArray(props.items) ? (props.items as FaqItem[]) : []
-  // Let the Accordion own its spacing — no extra padding on the answer — and
-  // drop the "Show all / Hide all" control so the FAQ starts cleanly.
+
+  // ── FAQ padding knob ───────────────────────────────────────────────
+  // Space inside each answer (top/right/bottom/left). Increase for more
+  // breathing room, set to '0' to let the Accordion's own spacing apply.
+  const ANSWER_PADDING = '0.25rem 0 0.75rem'
+  // ───────────────────────────────────────────────────────────────────
+
   return (
     <Accordion initialDisplay="collapse-all" enableExpandAll={false}>
       {items.map((item, i) => (
         <Accordion.Item key={i} title={String(item.question ?? '')}>
-          <Typography.BodyMD>{String(item.answer ?? '')}</Typography.BodyMD>
+          <Typography.BodyMD style={{ padding: ANSWER_PADDING }}>
+            {String(item.answer ?? '')}
+          </Typography.BodyMD>
         </Accordion.Item>
       ))}
     </Accordion>
@@ -339,10 +346,15 @@ function ListComp({ props }: { props: Record<string, unknown> }) {
 
 function ChecklistComp({ props }: { props: Record<string, unknown> }) {
   const checks = Array.isArray(props.checks) ? (props.checks as string[]) : []
+  // Render the check inline (not as a flex bullet icon) so the text wraps
+  // instead of clipping in narrow grid columns. overflowWrap breaks long words.
   return (
-    <TextList.Ul bulletType={<span style={{ color: '#2e7d32', fontWeight: 700 }}>✓</span>}>
+    <TextList.Ul bulletType="none">
       {checks.map((c, i) => (
-        <li key={i}>{c}</li>
+        <li key={i} style={{ overflowWrap: 'anywhere' }}>
+          <span style={{ color: '#2e7d32', fontWeight: 700 }}>✓ </span>
+          {c}
+        </li>
       ))}
     </TextList.Ul>
   )
