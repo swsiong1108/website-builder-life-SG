@@ -187,13 +187,13 @@ interface FaqItem {
 
 function AccordionComp({ props }: { props: Record<string, unknown> }) {
   const items = Array.isArray(props.items) ? (props.items as FaqItem[]) : []
+  // Let the Accordion own its spacing — no extra padding on the answer — and
+  // drop the "Show all / Hide all" control so the FAQ starts cleanly.
   return (
-    <Accordion initialDisplay="collapse-all">
+    <Accordion initialDisplay="collapse-all" enableExpandAll={false}>
       {items.map((item, i) => (
         <Accordion.Item key={i} title={String(item.question ?? '')}>
-          <Typography.BodyMD style={{ padding: '0.5rem 0' }}>
-            {String(item.answer ?? '')}
-          </Typography.BodyMD>
+          <Typography.BodyMD>{String(item.answer ?? '')}</Typography.BodyMD>
         </Accordion.Item>
       ))}
     </Accordion>
