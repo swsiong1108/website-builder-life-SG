@@ -71,43 +71,33 @@ function GridChildren({ node }: { node: LayoutNode }) {
   )
 }
 
+/**
+ * Adapter: map the LLM's simple `{ brand, links: string[] }` onto the real
+ * LifeSG `Navbar`'s rich API (structured `items.desktop`, `resources` branding
+ * with a logo image). The model never sees this complexity — the adapter fills
+ * everything the component requires but the schema doesn't carry: it builds the
+ * item objects, mirrors them to mobile, and synthesises a placeholder logo from
+ * the brand's initial. This is the pattern for fitting simple schema props onto
+ * any complex design-system component.
+ */
+function brandLogo(brand: string): string {
+  const letter = (brand.trim()[0] ?? 'W').toUpperCase()
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" rx="8" fill="#1c76d5"/><text x="20" y="27" font-family="sans-serif" font-size="20" fill="#ffffff" text-anchor="middle">${letter}</text></svg>`
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`
+}
+
 function NavbarComp({ props }: { props: Record<string, unknown> }) {
+  const brand = String(props.brand ?? 'MySite')
   const links = Array.isArray(props.links) ? (props.links as string[]) : []
-  return (
-<Layout.Section
-      style={{
-        background: '#fff',
-        borderBottom: '1px solid #e4e7ec',
-        padding: '0 1rem',
-      }}
-    >
-      <Layout.Container
-        type="flex"
-        style={{
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: '1rem 0',
-        }}
-      >
-        <Typography.HeadingXS>{String(props.brand ?? 'MySite')}</Typography.HeadingXS>
-        
-        <nav
-          style={{
-            display: 'flex',
-            gap: '1.5rem',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-          }}
-        >
-          {links.map((link) => (
-            <Typography.LinkMD key={link} href="#">
-              {link}
-            </Typography.LinkMD>
-          ))}
-        </nav>
-      </Layout.Container>
-    </Layout.Section>
-  )
+  const toItems = (prefix: string) =>
+    links.map((label, i) => ({ id: `${prefix}-${i}`, children: label, href: '#' }))
+
+  const navProps: NavbarProps = {
+    items: { desktop: toItems('nav'), mobile: toItems('nav-m') },
+    resources: { primary: { brandName: brand, logoSrc: brandLogo(brand) } },
+  }
+
+  return <Navbar {...navProps} />
 }
 
 
