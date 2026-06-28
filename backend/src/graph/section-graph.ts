@@ -24,6 +24,11 @@ const repairLlm = new ChatOpenAI({ model: config.generationModel, temperature: 0
 // even if they didn't rank in the section's top-K retrieval.
 const ALWAYS = ['Section', 'Grid']
 
+// Structural singletons belong only to their own section kind. Letting a content
+// section emit a Navbar/Hero/Footer is what produced duplicate headers.
+const STRUCTURAL = ['Navbar', 'Hero', 'Footer']
+const KIND_COMPONENT: Record<string, string> = { navbar: 'Navbar', hero: 'Hero', footer: 'Footer' }
+
 export const SectionState = Annotation.Root({
   index: Annotation<number>({ reducer: (_, y) => y, default: () => 0 }),
   id: Annotation<string>({ reducer: (_, y) => y, default: () => '' }),
@@ -57,9 +62,17 @@ function stripNulls(v: any): any {
 async function retrieveNode(state: S) {
   const hits = await retrieve(state.intent, 6)
   const retrieved = hits.map((h) => h.spec.name)
-  const allowed = Array.from(new Set([...retrieved, ...ALWAYS])).filter((n) =>
-    RENDERABLE_COMPONENTS.includes(n)
-  )
+
+  // A navbar/hero/footer section is exactly its one structural component. Any
+  // other section may use retrieved + container components, but never a
+  // structural singleton — that prevents duplicate headers/footers at the source.
+  const fixed = KIND_COMPONENT[state.kind]
+  const allowed = fixed
+    ? [fixed]
+    : Array.from(new Set([...retrieved, ...ALWAYS])).filter(
+        (n) => RENDERABLE_COMPONENTS.includes(n) && !STRUCTURAL.includes(n)
+      )
+
   return {
     retrieved,
     allowed,

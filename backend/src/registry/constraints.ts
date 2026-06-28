@@ -45,15 +45,17 @@ export function applyDesignConstraints(input: LayoutSchema): ConstraintResult {
   nodes = nodes.filter((n) => !isEmptySection(n))
   if (nodes.length !== beforeEmpty) fixes.push(`Removed ${beforeEmpty - nodes.length} empty section(s)`)
 
-  // Rule: at most one NotificationBanner (keep the first).
-  let seenBanner = false
+  // Rule: structural/singleton components appear at most once (keep the first).
+  // This is what catches a page that generated two Navbars (or two Heroes/Footers).
+  const SINGLETONS = ['Navbar', 'Hero', 'Footer', 'NotificationBanner']
+  const seen = new Set<string>()
   nodes = nodes.filter((n) => {
-    if (n.component !== 'NotificationBanner') return true
-    if (seenBanner) {
-      fixes.push('Removed a duplicate NotificationBanner')
+    if (!SINGLETONS.includes(n.component)) return true
+    if (seen.has(n.component)) {
+      fixes.push(`Removed a duplicate ${n.component}`)
       return false
     }
-    seenBanner = true
+    seen.add(n.component)
     return true
   })
 
