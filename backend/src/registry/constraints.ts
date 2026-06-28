@@ -22,9 +22,10 @@ export const DESIGN_GUIDELINES = [
   'Use Alert ONLY for a genuine warning, status or important notice — never as a container for ordinary paragraph text. For normal copy use Text.',
   'Image and Gallery render placeholder photos automatically — use them for visual, portfolio, case-study or screenshot content (you do not need real image URLs; any src is replaced with a dummy image).',
   'For a closing "get in touch" / "work with us" / "contact" section, use a CTA (heading + button) or ContactInfo so there is a clear action — not a single sentence.',
+  'Use a VARIETY of components across the page — do NOT make every section a Grid of Cards. Match the component to the section purpose: Timeline for how-it-works, Stat for metrics, Testimonial for reviews, PricingCard for plans, TeamMember for the team, Accordion for FAQ, LogoStrip for "trusted by", CTA or Newsletter for conversion, ContactInfo for contact.',
   'Keep copy concise and specific to the brief; no lorem ipsum.',
   'Use at most one NotificationBanner, near the top.',
-  'Section backgrounds are limited to white, light, or accent.',
+  'Section backgrounds are limited to white, light, or accent; use accent only for a hero or a CTA band.',
   'Design for mobile as well as desktop: prefer Grids of 2–3 columns (they stack to a single column on small screens), keep Navbar links to 4–6 short labels, and keep headings and copy short so they wrap cleanly on narrow viewports.',
 ].join(' ')
 
@@ -109,6 +110,18 @@ export function applyDesignConstraints(input: LayoutSchema): ConstraintResult {
 
   // Rule: a Hero should exist (warn only — we never fabricate a hero).
   if (!nodes.some((n) => n.component === 'Hero')) warnings.push('No Hero section')
+
+  // Visual rhythm: alternate content Section backgrounds white/light down the
+  // page so consecutive sections don't blur into one flat style. Accent bands
+  // (deliberate emphasis, e.g. a CTA) are left untouched.
+  let band = 0
+  nodes = nodes.map((n) => {
+    if (n.component !== 'Section') return n
+    if (n.props.background === 'accent') return n
+    const background = band % 2 === 0 ? 'white' : 'light'
+    band++
+    return { ...n, props: { ...n.props, background } }
+  })
 
   return { layout: { pageTitle: input.pageTitle, nodes }, fixes, warnings }
 }

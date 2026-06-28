@@ -21,15 +21,16 @@ Respond ONLY with JSON — no fences:
 {
   "pageTitle": "string",
   "sections": [
-    { "id": "kebab-id", "kind": "navbar|hero|features|content|faq|cta|footer", "intent": "one sentence describing what this section should contain" }
+    { "id": "kebab-id", "kind": "navbar|hero|features|how-it-works|stats|pricing|testimonials|team|gallery|faq|about|logos|newsletter|cta|contact|footer", "intent": "one sentence describing what this section should contain" }
   ]
 }
 
 Rules:
 - Always start with a "navbar" section and end with a "footer" section.
 - Include a "hero" section second.
-- Add 2–4 content sections in between (features, about, pricing, testimonials, faq, cta…), chosen to fit the request.
-- "intent" must be specific to the user's request (mention the actual product/topic), so it can be used as a search query for components.`
+- Between hero and footer, add 4–7 content sections, EACH A DIFFERENT kind chosen to fit the request (e.g. features, how-it-works, stats, testimonials, pricing, team, gallery, faq, about, logos, cta, contact).
+- Do NOT repeat the same kind twice. Order them as a natural landing-page flow: value proposition → how it works → proof (stats/testimonials/logos) → details (pricing/team/gallery/faq) → conversion (cta/contact/newsletter).
+- "intent" must be specific to the user's request (mention the actual product/topic) and distinct for each section, so it can be used as a search query for components.`
 
 export async function planSections(
   prompt: string,
