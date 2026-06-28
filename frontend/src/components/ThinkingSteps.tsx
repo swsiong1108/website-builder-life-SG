@@ -2,9 +2,10 @@ import React from 'react'
 import type { ThinkingStep } from '../lib/types'
 
 const NODE_LABELS: Record<string, string> = {
-  'component-discovery': '📦 Components — loading LifeSG',
-  guardrail: '🛡 Guardrail — safety check',
-  generate:  '🧠 Generate — building layout',
+  guardrail: '🛡 Guardrail — safety + intent',
+  planner:   '🗺 Planner — splitting into sections',
+  retrieve:  '🔎 Retrieve — RAG component search',
+  layout:    '🧩 Layout — assembling section',
   validate:  '✅ Validate — checking schema',
   repair:    '🔧 Repair — fixing errors',
 }

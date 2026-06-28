@@ -1,7 +1,7 @@
 import { ChatOpenAI } from '@langchain/openai'
 import { HumanMessage, SystemMessage } from '@langchain/core/messages'
 import { config } from '../../config'
-import type { State } from '../state'
+import type { ThinkingStep } from '../../registry/types'
 
 const llm = new ChatOpenAI({
   model: config.guardrailModel,
@@ -34,33 +34,37 @@ Block the request (safe: false) if:
 
 For all legitimate website build requests, set safe: true and populate intent.`
 
-export async function guardrailNode(state: State) {
-  const response = await llm.invoke([
-    new SystemMessage(SYSTEM_PROMPT),
-    new HumanMessage(state.prompt),
-  ])
+export interface GuardrailResult {
+  blocked: boolean
+  intent: Record<string, unknown> | null
+  steps: ThinkingStep[]
+}
+
+export async function runGuardrail(prompt: string): Promise<GuardrailResult> {
+  const response = await llm.invoke([new SystemMessage(SYSTEM_PROMPT), new HumanMessage(prompt)])
 
   let parsed: any
   try {
-    const text = response.content.toString().trim()
-    parsed = JSON.parse(text)
+    parsed = JSON.parse(response.content.toString().trim())
   } catch {
     return {
       blocked: true,
-      steps: [{ node: 'guardrail', status: 'error' as const, detail: 'Failed to parse safety check response' }],
+      intent: null,
+      steps: [{ node: 'guardrail', status: 'error', detail: 'Failed to parse safety check response' }],
     }
   }
 
   if (!parsed.safe) {
     return {
       blocked: true,
-      steps: [{ node: 'guardrail', status: 'error' as const, detail: `Blocked: ${parsed.reason}` }],
+      intent: null,
+      steps: [{ node: 'guardrail', status: 'error', detail: `Blocked: ${parsed.reason}` }],
     }
   }
 
   return {
     blocked: false,
-    intent: parsed.intent,
-    steps: [{ node: 'guardrail', status: 'done' as const, detail: `Page type: ${parsed.intent?.pageType}` }],
+    intent: parsed.intent ?? null,
+    steps: [{ node: 'guardrail', status: 'done', detail: `Page type: ${parsed.intent?.pageType}` }],
   }
 }

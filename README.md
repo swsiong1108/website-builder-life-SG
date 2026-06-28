@@ -8,22 +8,32 @@ An AI-powered website builder that uses a LangGraph agentic pipeline to generate
 
 ```mermaid
 flowchart TD
-    A[React Frontend\nLifeSG Design System] -->|POST /api/generate| B[Express API\nNode.js]
-    B --> SG
+    A[React Frontend\nLifeSG Design System] -->|POST /api/generate/stream\nSSE| B[Express API\nNode.js]
+    B --> G[guardrail\nintent + safety]
+    G --> PL[planner\nsplit prompt into sections]
+    PL -->|stream: plan event| A
 
-    subgraph SG[LangGraph Pipeline]
-        G[guardrail\nintent + safety check] --> GEN[generate\nLLM → layout JSON]
-        GEN --> V{validate\nZod + component allowlist}
-        V -->|invalid| R[repair\nLLM fix on Zod errors]
-        R -->|↻ retry max 2x| V
+    subgraph SEC[Per section - LangGraph subgraph]
+        RET[retrieve\nRAG: embed intent → vector search] --> LAY[layout\nstrict JSON over retrieved components]
+        LAY --> V{validate\nZod per-component props}
+        V -->|invalid| R[repair\nLLM fix]
+        R -->|↻ max 2x| V
     end
 
-    V -->|valid| S[LayoutSchema JSON\nvalidated component tree]
-    S --> P[Preview Tab\nSchemaRenderer → LifeSG UI]
-    S --> C[Code Tab\nJSX + JSON view]
+    PL --> SEC
+    V -->|valid| SE[stream: section event]
+    SE -->|render immediately| A
+
+    RET <-->|query| VDB[(Vector index\nin-memory cosine\n→ pgvector at scale)]
+    A --> P[Preview - progressive\nSchemaRenderer → LifeSG UI]
+    A --> C[Code Tab]
 ```
 
-**Key design decision — Option A (schema-driven rendering):** The LLM never emits JSX. It emits a validated `LayoutSchema` JSON object, and the frontend `SchemaRenderer` maps each node to a real LifeSG component. This makes the output deterministic, testable, and safe.
+**Key design decisions:**
+
+- **Schema-driven rendering (Option A).** The LLM never emits JSX. It emits a validated `LayoutSchema` JSON tree, and the frontend `SchemaRenderer` maps each node to a real LifeSG component — deterministic, testable, safe.
+- **Per-section RAG.** A planner splits the prompt into sections; each section retrieves its components from a vector index (embeddings over the component catalog) before generating. At this scale the catalog fits in the prompt, so retrieval is a *demonstration of the production pattern* — but it's wired exactly as it would be at thousands of components, where the in-memory store swaps for pgvector behind the same interface. See [`docs/AI-Website-Builder-Architecture.md`](docs/AI-Website-Builder-Architecture.md).
+- **Streaming + progressive rendering.** Generation streams over SSE; each section renders in the preview the moment it validates, so the page builds in front of you instead of appearing all at once. A non-streaming `POST /api/generate` is kept as a fallback.
 
 ---
 
@@ -96,15 +106,20 @@ Open `http://localhost:5173`, enter a prompt, and click **Generate UI**.
 
 ## Pipeline walkthrough
 
-1. **guardrail** — An LLM call (`gpt-4o-mini`) classifies the prompt: is it a legitimate website-build request? If not, it returns `blocked: true` and the pipeline exits early. If safe, it extracts structured `intent` (page type, tone, suggested sections).
+1. **guardrail** — An LLM call (`gpt-4o-mini`) classifies the prompt: is it a legitimate website-build request? If not it exits early. If safe, it extracts structured `intent` (page type, tone, sections).
 
-2. **generate** — An LLM call (`gpt-4o`) uses the intent to produce a `LayoutSchema` JSON object constrained to the component allowlist. It receives a detailed props guide in its system prompt so it knows exactly what each component accepts.
+2. **planner** — An LLM call (`gpt-4o`) splits the prompt into an ordered list of sections (navbar, hero, features, faq, footer…), each with a one-line intent. This is the unit of retrieval and streaming. The section list is streamed to the UI immediately (`plan` event) so it can show skeletons.
 
-2a. **structured outputs** — Generation uses OpenAI Structured Outputs (`response_format: json_schema`, `strict: true`), built from the component registry. Constrained decoding means the model physically cannot emit a token that breaks the schema, so the layout is well-formed *before* validation runs. If the endpoint rejects strict mode the node falls back to JSON mode, with the steps below as the safety net.
+3. **per-section subgraph** (a LangGraph `StateGraph`, run once per section):
+   - **retrieve (RAG)** — embed the section intent and vector-search the component index for the best-matching components (top-K). At this scale the index is in-memory cosine; the interface is pgvector-ready. Embeddings use OpenAI, with a deterministic offline fallback so retrieval runs with no API key.
+   - **layout** — an LLM call produces the section's node(s) using **OpenAI Structured Outputs** (`json_schema`, `strict: true`) whose component enum is built from the *retrieved* components. Constrained decoding means the model can't emit an out-of-schema token; falls back to JSON mode if strict is rejected.
+   - **validate** — **No LLM.** Zod validates each node's props against that component's own schema (`Grid.columns` ∈ 2–4, `Alert.type` known, …), not just that the name is allowed.
+   - **repair** — only on failure; Zod errors are fed back to the LLM to fix, capped at 2 retries.
+   Each validated section is streamed (`section` event) and rendered in the preview immediately.
 
-3. **validate** — **No LLM.** A Zod schema walks the nested node tree and validates **each node's props against that component's own schema** (e.g. `Grid.columns` must be 2–4, `Alert.type` must be a known value), not just that the component name is allowed. The allowlist is identical to the set the frontend can render (see `registry/catalog.ts`), so a layout that validates is always fully renderable. Strict mode guarantees structure + vocabulary; this gate guarantees per-component semantics.
+4. **assemble** — section trees are concatenated into the final `LayoutSchema` (`done` event), which populates the Code tab.
 
-4. **repair** — Only runs if validation fails. The Zod error messages are fed back to the LLM (`gpt-4o`) which fixes the specific issues. Capped at 2 retries to prevent infinite loops.
+All of this streams over SSE; `POST /api/generate` (non-streaming) returns the same final layout in one response as a fallback.
 
 ---
 
@@ -115,29 +130,37 @@ website-builder/
 ├── backend/
 │   └── src/
 │       ├── graph/
-│       │   ├── state.ts          # Annotation + shared types
-│       │   ├── pipeline.ts       # StateGraph wiring
+│       │   ├── run.ts            # Orchestrator: guardrail→plan→sections→assemble (streams events)
+│       │   ├── section-graph.ts  # Per-section LangGraph: retrieve→layout→validate→repair
+│       │   ├── events.ts         # SSE event types
 │       │   └── nodes/
-│       │       ├── component-discovery.ts # Resolves renderable component set
 │       │       ├── guardrail.ts  # Safety + intent extraction
-│       │       ├── generate.ts   # Nested layout JSON generation
-│       │       ├── validate.ts   # Zod validation (no LLM)
-│       │       └── repair.ts     # LLM-assisted fix loop
+│       │       └── planner.ts    # Split prompt into sections
+│       ├── rag/
+│       │   ├── embeddings.ts     # OpenAI embeddings + deterministic offline fallback
+│       │   ├── vector-store.ts   # VectorStore interface + in-memory impl (pgvector-ready)
+│       │   └── index.ts          # ensureIndex() + retrieve()
 │       ├── registry/
-│       │   ├── catalog.ts        # Component registry: specs + per-component prop schemas
+│       │   ├── catalog.ts        # Component registry: specs, prop schemas, tags, embedText
 │       │   ├── response-schema.ts # Strict structured-output JSON schema builder
 │       │   ├── types.ts          # LayoutSchema interfaces
 │       │   └── components.ts     # Zod schema (per-component props) + allowlist
-│       └── routes/generate.ts    # POST /api/generate
+│       └── routes/generate.ts    # POST /api/generate/stream (SSE) + /api/generate (fallback)
 └── frontend/
     └── src/
         ├── components/
         │   ├── PromptArea.tsx    # Input + example prompts
-        │   ├── ResultTabs.tsx    # Preview / Code tabs
+        │   ├── ResultTabs.tsx    # Progressive Preview / Code tabs
         │   ├── SchemaRenderer.tsx # JSON → LifeSG components
         │   ├── CodeBlock.tsx     # JSX + JSON code view
         │   └── ThinkingSteps.tsx # Pipeline step display
         └── lib/
-            ├── api.ts            # Fetch wrapper
-            └── types.ts          # Shared type definitions
+            ├── api.ts            # SSE stream reader + fetch fallback
+            └── types.ts          # Shared types + stream event types
 ```
+
+### Optional environment variables
+
+| Variable | Default | Description |
+|---|---|---|
+| `EMBEDDINGS_MODE` | auto | `openai` or `local`. Auto uses OpenAI when `OPENAI_API_KEY` is set, else the deterministic offline embedding. |

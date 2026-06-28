@@ -28,6 +28,8 @@ export interface ComponentSpec {
   description: string
   props: string
   container: boolean
+  /** Retrieval tags — drive both filtering and the embedding text. */
+  tags: string[]
   /** Per-component runtime validation. */
   propsSchema: z.ZodTypeAny
   /** Per-prop JSON-schema fragments, merged into the strict response schema. */
@@ -45,6 +47,7 @@ export const COMPONENT_SPECS: ComponentSpec[] = [
     description: 'Top navigation bar. Use exactly one, as the first node.',
     props: 'brand (string, required), links (string[] of menu labels)',
     container: false,
+    tags: ['navigation', 'header', 'menu', 'top bar', 'links'],
     propsSchema: z.object({ brand: z.string().min(1), links: z.array(z.string()).optional() }),
     jsonProps: { brand: { type: 'string' }, links: { type: 'array', items: { type: 'string' } } },
   },
@@ -53,6 +56,7 @@ export const COMPONENT_SPECS: ComponentSpec[] = [
     description: 'Large banner with a headline and optional call-to-action. Usually the second node.',
     props: 'title (string, required), subtitle (string), ctaLabel (string)',
     container: false,
+    tags: ['hero', 'banner', 'headline', 'call to action', 'intro', 'landing'],
     propsSchema: z.object({
       title: z.string().min(1),
       subtitle: z.string().optional(),
@@ -65,6 +69,7 @@ export const COMPONENT_SPECS: ComponentSpec[] = [
     description: 'A page section grouping related content. Put Grids, Text, Cards, Alerts or Accordions in its children.',
     props: 'title (string), background ("white" | "light" | "accent")',
     container: true,
+    tags: ['section', 'content group', 'container', 'band', 'block'],
     propsSchema: z.object({ title: z.string().optional(), background: z.enum(bgEnum).optional() }),
     jsonProps: { title: { type: 'string' }, background: { type: 'string', enum: [...bgEnum] } },
   },
@@ -73,6 +78,7 @@ export const COMPONENT_SPECS: ComponentSpec[] = [
     description: 'Responsive column layout. Place Card children inside it. Must be used inside a Section.',
     props: 'columns (number: 2, 3 or 4)',
     container: true,
+    tags: ['grid', 'columns', 'layout', 'cards row', 'features grid'],
     propsSchema: z.object({ columns: z.number().int().min(2).max(4) }),
     jsonProps: { columns: { type: 'number' } },
   },
@@ -81,6 +87,7 @@ export const COMPONENT_SPECS: ComponentSpec[] = [
     description: 'A content card with a title and description. Lives inside a Grid.',
     props: 'title (string, required), description (string), ctaLabel (string)',
     container: false,
+    tags: ['card', 'feature', 'tile', 'content card', 'service', 'pricing'],
     propsSchema: z.object({
       title: z.string().min(1),
       description: z.string().optional(),
@@ -93,6 +100,7 @@ export const COMPONENT_SPECS: ComponentSpec[] = [
     description: 'A paragraph of text. Use inside a Section.',
     props: 'content (string, required), variant ("body" | "lead" | "caption")',
     container: false,
+    tags: ['text', 'paragraph', 'copy', 'description', 'about'],
     propsSchema: z.object({ content: z.string().min(1), variant: z.enum(textVariant).optional() }),
     jsonProps: { content: { type: 'string' }, variant: { type: 'string', enum: [...textVariant] } },
   },
@@ -101,6 +109,7 @@ export const COMPONENT_SPECS: ComponentSpec[] = [
     description: 'A standalone action button.',
     props: 'label (string, required), variant ("primary" | "secondary" | "outline")',
     container: false,
+    tags: ['button', 'action', 'cta', 'call to action', 'link'],
     propsSchema: z.object({ label: z.string().min(1), variant: z.enum(btnVariant).optional() }),
     jsonProps: { label: { type: 'string' }, variant: { type: 'string', enum: [...btnVariant] } },
   },
@@ -109,6 +118,7 @@ export const COMPONENT_SPECS: ComponentSpec[] = [
     description: 'A coloured callout for an important message. Use inside a Section.',
     props: 'message (string, required), type ("info" | "success" | "warning" | "error")',
     container: false,
+    tags: ['alert', 'callout', 'notice', 'message', 'warning', 'info'],
     propsSchema: z.object({ message: z.string().min(1), type: z.enum(alertType).optional() }),
     jsonProps: { message: { type: 'string' }, type: { type: 'string', enum: [...alertType] } },
   },
@@ -117,6 +127,7 @@ export const COMPONENT_SPECS: ComponentSpec[] = [
     description: 'Expandable Q&A list — ideal for an FAQ section. Use inside a Section.',
     props: 'title (string), items (array of { question (string), answer (string) })',
     container: false,
+    tags: ['accordion', 'faq', 'questions', 'expandable', 'collapse', 'help'],
     propsSchema: z.object({
       title: z.string().optional(),
       items: z.array(z.object({ question: z.string().min(1), answer: z.string().min(1) })).min(1),
@@ -139,6 +150,7 @@ export const COMPONENT_SPECS: ComponentSpec[] = [
     description: 'A full-width announcement banner. Use at most one, near the top under the Navbar.',
     props: 'message (string, required)',
     container: false,
+    tags: ['notification', 'banner', 'announcement', 'alert bar', 'promo'],
     propsSchema: z.object({ message: z.string().min(1) }),
     jsonProps: { message: { type: 'string' } },
   },
@@ -147,6 +159,7 @@ export const COMPONENT_SPECS: ComponentSpec[] = [
     description: 'Page footer. Use exactly one, as the last node.',
     props: 'brand (string, required), links (string[]), copyright (string)',
     container: false,
+    tags: ['footer', 'bottom', 'links', 'copyright', 'site map'],
     propsSchema: z.object({
       brand: z.string().min(1),
       links: z.array(z.string()).optional(),
@@ -168,10 +181,24 @@ export const SPEC_BY_NAME: Record<string, ComponentSpec> = Object.fromEntries(
 /** The allowlist: just the names. */
 export const RENDERABLE_COMPONENTS: string[] = COMPONENT_SPECS.map((c) => c.name)
 
-/** Human-readable catalog injected into the generator/repair system prompts. */
-export function getComponentCatalog(): string {
-  return COMPONENT_SPECS.map(
-    (c) =>
-      `- ${c.name}${c.container ? ' (container — may have children)' : ''}: ${c.description}\n    props: ${c.props}`
-  ).join('\n')
+/**
+ * The composed retrieval document for a component (see §5 of the architecture
+ * doc): name + description + tags + prop names. This — not raw source code — is
+ * what gets embedded, because it describes what the component is *for*.
+ */
+export function embedTextFor(spec: ComponentSpec): string {
+  const propNames = Object.keys(spec.jsonProps).join(', ')
+  return `${spec.name}. ${spec.description} Tags: ${spec.tags.join(', ')}. Props: ${propNames}.`
+}
+
+/** Human-readable catalog injected into the generator/repair system prompts.
+ *  Optionally filtered to a subset (e.g. the components retrieved for a section). */
+export function getComponentCatalog(names?: string[]): string {
+  const specs = names ? COMPONENT_SPECS.filter((c) => names.includes(c.name)) : COMPONENT_SPECS
+  return specs
+    .map(
+      (c) =>
+        `- ${c.name}${c.container ? ' (container — may have children)' : ''}: ${c.description}\n    props: ${c.props}`
+    )
+    .join('\n')
 }

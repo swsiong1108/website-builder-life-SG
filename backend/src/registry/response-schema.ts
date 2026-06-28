@@ -41,8 +41,9 @@ function mergedProps(): { properties: Json; required: string[] } {
   return { properties, required: Object.keys(seen) }
 }
 
-export function buildResponseSchema(): Json {
+export function buildResponseSchema(allowed: string[] = RENDERABLE_COMPONENTS): Json {
   const props = mergedProps()
+  const componentEnum = allowed.length ? allowed : RENDERABLE_COMPONENTS
 
   return {
     type: 'object',
@@ -59,7 +60,7 @@ export function buildResponseSchema(): Json {
         required: ['id', 'component', 'props', 'children'],
         properties: {
           id: { type: 'string' },
-          component: { type: 'string', enum: [...RENDERABLE_COMPONENTS] },
+          component: { type: 'string', enum: [...componentEnum] },
           props: {
             type: 'object',
             additionalProperties: false,
