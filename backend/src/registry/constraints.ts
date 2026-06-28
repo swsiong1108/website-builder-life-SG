@@ -18,7 +18,9 @@ import type { LayoutNode, LayoutSchema } from './types'
 export const DESIGN_GUIDELINES = [
   'Open with a Navbar and close with a Footer.',
   'Include exactly one Hero near the top.',
-  'Every Section must contain content (a Grid of Cards, Text, an Alert, or an Accordion).',
+  'Every Section must contain real content — a Grid of Cards, a Timeline, an Accordion, Text, Stats or a CTA. Never a heading on its own.',
+  'Use Alert ONLY for a genuine warning, status or important notice — never as a container for ordinary paragraph text. For normal copy use Text.',
+  'For a closing "get in touch" / "work with us" / "contact" section, use a CTA (heading + button) or ContactInfo so there is a clear action — not a single sentence.',
   'Keep copy concise and specific to the brief; no lorem ipsum.',
   'Use at most one NotificationBanner, near the top.',
   'Section backgrounds are limited to white, light, or accent.',
