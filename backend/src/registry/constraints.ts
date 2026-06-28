@@ -30,8 +30,26 @@ export interface ConstraintResult {
   warnings: string[]
 }
 
-function isEmptySection(node: LayoutNode): boolean {
-  return node.component === 'Section' && (!node.children || node.children.length === 0)
+const CONTAINERS = new Set(['Section', 'Grid'])
+
+/**
+ * Recursively drop empty containers. A Grid with no Cards renders as blank
+ * space; a Section whose only child is that empty Grid would otherwise show a
+ * bare heading over a gap. Pruning depth-first means an empty Grid is removed,
+ * which can in turn leave its Section empty, which is then removed too.
+ */
+function pruneEmpty(node: LayoutNode): LayoutNode | null {
+  let next = node
+  if (node.children && node.children.length) {
+    const kids = node.children
+      .map(pruneEmpty)
+      .filter((n): n is LayoutNode => n !== null)
+    next = { ...node, children: kids }
+  }
+  if (CONTAINERS.has(next.component) && (!next.children || next.children.length === 0)) {
+    return null
+  }
+  return next
 }
 
 /** Enforce whole-page design rules, auto-fixing what is safe. */
@@ -40,9 +58,10 @@ export function applyDesignConstraints(input: LayoutSchema): ConstraintResult {
   const warnings: string[] = []
   let nodes = [...input.nodes]
 
-  // Rule: drop empty Sections (the generator occasionally emits a titled shell).
+  // Rule: recursively drop empty containers (empty Grid, or a Section left with
+  // no real content) — this prevents a heading floating over a blank gap.
   const beforeEmpty = nodes.length
-  nodes = nodes.filter((n) => !isEmptySection(n))
+  nodes = nodes.map(pruneEmpty).filter((n): n is LayoutNode => n !== null)
   if (nodes.length !== beforeEmpty) fixes.push(`Removed ${beforeEmpty - nodes.length} empty section(s)`)
 
   // Rule: structural/singleton components appear at most once (keep the first).

@@ -112,7 +112,8 @@ Return JSON { "pageTitle": "ignored", "nodes": [ ...nodes ] } where "nodes" are 
 Rules:
 - A navbar section = a single Navbar node; a footer section = a single Footer node; a hero = a single Hero node.
 - A content/features/faq section = usually one Section node whose children hold a Grid of Cards, or Text/Alert/Accordion.
-- Put Cards inside a Grid's children; put the Grid inside the Section's children. Set unused props and empty children to null.
+- Put Cards inside a Grid's children; put the Grid inside the Section's children. Set unused props to null.
+- NEVER output an empty container: a Grid MUST contain at least 2 Cards, and a Section MUST contain real content. Never emit a Section that only has a title.
 - Use real copy from the intent. Unique ids per node.`
 
   try {
