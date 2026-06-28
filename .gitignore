@@ -1,31 +1,67 @@
-# Dependencies
+# ---------- Dependencies ----------
 node_modules/
+.pnp
+.pnp.js
+.npm
+.yarn/
+.pnpm-store/
 
-# Build output
-dist/
-build/
-
-# Test artifacts
-test-results/
-playwright-report/
-.playwright/
-
-# Environment / secrets
+# ---------- Environment / secrets ----------
 .env
-.env.local
+.env.*
+!.env.example
 *.local
 
-# Logs
+# ---------- Build output ----------
+dist/
+build/
+out/
+.vite/
+*.tsbuildinfo
+
+# ---------- Test / coverage artifacts ----------
+coverage/
+test-results/
+playwright-report/
+playwright/.cache/
+.playwright/
+blob-report/
+
+# ---------- RAG index cache (generated) ----------
+vectors.json
+*.vectors.json
+.rag-cache/
+
+# ---------- Logs ----------
+logs/
+*.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
-*.log
+pnpm-debug.log*
 
-# Editor / OS
-.DS_Store
+# ---------- Caches ----------
+.cache/
+.eslintcache
+.parcel-cache/
+.turbo/
+
+# ---------- Editor / IDE ----------
 .vscode/
 .idea/
+*.swp
+*.swo
+*~
 
-# Misc
-*.tsbuildinfo
+# ---------- OS ----------
+.DS_Store
+.DS_Store?
+._*
+Thumbs.db
+ehthumbs.db
+desktop.ini
+
+# ---------- Misc ----------
 .ipynb_checkpoints/
+*.pid
+*.seed
