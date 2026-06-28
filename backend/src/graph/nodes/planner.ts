@@ -36,9 +36,16 @@ export async function planSections(
   intent: Record<string, unknown> | null
 ): Promise<{ pageTitle: string; sections: PlannedSection[] }> {
   const ctx = intent
-    ? `Page type: ${intent.pageType}. Tone: ${intent.tone}. Suggested sections: ${
-        Array.isArray(intent.sections) ? (intent.sections as string[]).join(', ') : 'n/a'
-      }.`
+    ? [
+        `Page type: ${intent.pageType}. Tone: ${intent.tone}.`,
+        intent.audience ? `Audience: ${intent.audience}.` : '',
+        intent.goal ? `Primary goal: ${intent.goal}.` : '',
+        `Suggested sections: ${
+          Array.isArray(intent.sections) ? (intent.sections as string[]).join(', ') : 'n/a'
+        }.`,
+      ]
+        .filter(Boolean)
+        .join(' ')
     : ''
 
   const response = await llm.invoke(

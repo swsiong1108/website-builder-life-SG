@@ -3,6 +3,7 @@ import { ChatOpenAI } from '@langchain/openai'
 import { HumanMessage, SystemMessage, type BaseMessage } from '@langchain/core/messages'
 import { config } from '../config'
 import { getComponentCatalog, RENDERABLE_COMPONENTS } from '../registry/catalog'
+import { DESIGN_GUIDELINES } from '../registry/constraints'
 import { buildResponseSchema } from '../registry/response-schema'
 import { getLayoutSchema } from '../registry/components'
 import { retrieve } from '../rag'
@@ -28,6 +29,7 @@ export const SectionState = Annotation.Root({
   id: Annotation<string>({ reducer: (_, y) => y, default: () => '' }),
   kind: Annotation<string>({ reducer: (_, y) => y, default: () => 'content' }),
   intent: Annotation<string>({ reducer: (_, y) => y, default: () => '' }),
+  brief: Annotation<string>({ reducer: (_, y) => y, default: () => '' }),
   allowed: Annotation<string[]>({ reducer: (_, y) => y, default: () => [] }),
   retrieved: Annotation<string[]>({ reducer: (_, y) => y, default: () => [] }),
   nodes: Annotation<LayoutNode[] | null>({ reducer: (_, y) => y, default: () => null }),
@@ -84,6 +86,8 @@ async function invokeLayout(messages: BaseMessage[], allowed: string[]) {
 
 async function layoutNode(state: S) {
   const system = `You are building ONE section of a webpage using the LifeSG design system.
+
+${state.brief ? `Brief (write for this): ${state.brief}\n` : ''}Design constraints: ${DESIGN_GUIDELINES}
 
 Section kind: ${state.kind}
 Section intent: ${state.intent}

@@ -48,9 +48,9 @@ function SectionSkeleton({ label }: { label: string }) {
 /** Progressive preview: render each planned section as soon as its nodes arrive,
  *  and a skeleton placeholder for sections still being generated. */
 function ProgressivePreview({ planned, sectionsById, finalLayout }: Props) {
-  // Before the plan arrives but after a non-streaming result, fall back to the
-  // final layout's nodes.
-  if (planned.length === 0 && finalLayout) {
+  // Once the run completes, render the authoritative layout — it reflects the
+  // Design Constraint Engine's fixes (reordered/added footer, etc.).
+  if (finalLayout) {
     return (
       <div style={{ background: '#fff', minHeight: '300px' }}>
         {finalLayout.nodes.map((n) => (

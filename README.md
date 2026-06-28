@@ -118,7 +118,7 @@ The Zod schema/validation layer also has an offline unit check (see the validati
 
 ## Pipeline walkthrough
 
-1. **guardrail** — An LLM call (`gpt-4o-mini`) classifies the prompt: is it a legitimate website-build request? If not it exits early. If safe, it extracts structured `intent` (page type, tone, sections).
+1. **guardrail + brief** — One LLM call (`gpt-4o-mini`) does safety classification *and* builds a structured **brief**: page type, tone, plus **audience, goal, and brand voice**. Collapsing understanding into one call keeps latency/cost down; the brief is then injected as context into planning and every section's generation so the model writes *for a specific audience and goal*.
 
 2. **planner** — An LLM call (`gpt-4o`) splits the prompt into an ordered list of sections (navbar, hero, features, faq, footer…), each with a one-line intent. This is the unit of retrieval and streaming. The section list is streamed to the UI immediately (`plan` event) so it can show skeletons.
 
@@ -129,7 +129,7 @@ The Zod schema/validation layer also has an offline unit check (see the validati
    - **repair** — only on failure; Zod errors are fed back to the LLM to fix, capped at 2 retries.
    Each validated section is streamed (`section` event) and rendered in the preview immediately.
 
-4. **assemble** — section trees are concatenated into the final `LayoutSchema` (`done` event), which populates the Code tab.
+4. **assemble + design constraints** — section trees are concatenated, then a **deterministic Design Constraint Engine** (`registry/constraints.ts`, no LLM) enforces whole-page rules the per-section generator can't see: Navbar first, Footer last (auto-appended if missing), one NotificationBanner, no empty Sections, Hero present. Safe violations are **auto-fixed** (reorder/append/drop) and reported as `rules` steps; the corrected `LayoutSchema` is the `done` event. The same guidelines are injected into generation as guidance — so the creative LLM is bracketed by deterministic constraints on both the input (guidance) and output (enforcement) side.
 
 All of this streams over SSE; `POST /api/generate` (non-streaming) returns the same final layout in one response as a fallback.
 

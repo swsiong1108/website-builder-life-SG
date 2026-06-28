@@ -8,6 +8,7 @@ const NODE_LABELS: Record<string, string> = {
   layout:    '🧩 Layout — assembling section',
   validate:  '✅ Validate — checking schema',
   repair:    '🔧 Repair — fixing errors',
+  rules:     '📐 Design rules — constraint checks',
 }
 
 const STATUS_STYLE: Record<string, React.CSSProperties> = {

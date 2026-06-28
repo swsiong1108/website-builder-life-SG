@@ -1,8 +1,21 @@
 import { runGuardrail } from './nodes/guardrail'
 import { planSections } from './nodes/planner'
 import { sectionGraph } from './section-graph'
+import { applyDesignConstraints } from '../registry/constraints'
 import type { GenEvent } from './events'
 import type { LayoutNode, LayoutSchema, ThinkingStep } from '../registry/types'
+
+/** Condense the brief into a one-line string injected into per-section generation. */
+function briefSummary(intent: Record<string, unknown> | null): string {
+  if (!intent) return ''
+  const bits = [
+    intent.audience ? `Audience: ${intent.audience}` : '',
+    intent.goal ? `Goal: ${intent.goal}` : '',
+    intent.tone ? `Tone: ${intent.tone}` : '',
+    intent.brandVoice ? `Voice: ${intent.brandVoice}` : '',
+  ].filter(Boolean)
+  return bits.join('. ')
+}
 
 /**
  * Orchestrates a full generation run and yields events as work completes:
@@ -43,6 +56,7 @@ export async function* runGenerate(prompt: string): AsyncGenerator<GenEvent> {
   }
 
   const allNodes: LayoutNode[] = []
+  const brief = briefSummary(guard.intent)
 
   for (const [index, section] of plan.sections.entries()) {
     // Stream the section subgraph's node updates as step events, and keep the
@@ -53,6 +67,7 @@ export async function* runGenerate(prompt: string): AsyncGenerator<GenEvent> {
       id: section.id,
       kind: section.kind,
       intent: section.intent,
+      brief,
     })
 
     for await (const update of stream) {
@@ -69,7 +84,15 @@ export async function* runGenerate(prompt: string): AsyncGenerator<GenEvent> {
     yield { type: 'section', index, id: section.id, nodes }
   }
 
-  const layout: LayoutSchema = { pageTitle: plan.pageTitle, nodes: allNodes }
+  // Design Constraint Engine: deterministic whole-page rules + safe auto-fixes.
+  const assembled: LayoutSchema = { pageTitle: plan.pageTitle, nodes: allNodes }
+  const { layout, fixes, warnings } = applyDesignConstraints(assembled)
+  for (const fix of fixes) yield { type: 'step', step: { node: 'rules', status: 'done', detail: fix } }
+  for (const warn of warnings) yield { type: 'step', step: { node: 'rules', status: 'error', detail: warn } }
+  if (fixes.length === 0 && warnings.length === 0) {
+    yield { type: 'step', step: { node: 'rules', status: 'done', detail: 'all design rules passed ✓' } }
+  }
+
   yield { type: 'done', layout }
 }
 

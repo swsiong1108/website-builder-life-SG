@@ -8,11 +8,12 @@ const llm = new ChatOpenAI({
   temperature: 0, // Always use 0 for deterministic safety checks
 })
 
-const SYSTEM_PROMPT = `You are a safety and intent classifier for a website builder tool.
+const SYSTEM_PROMPT = `You are the safety + understanding stage of a website builder.
 
-Your job is to:
-1. Determine if the user prompt is a legitimate website-building request
-2. Extract structured intent if it is safe
+Two jobs in one pass:
+1. Decide if the prompt is a legitimate website-building request.
+2. If safe, produce a structured BRIEF — the audience/business understanding that
+   downstream stages plan and generate against.
 
 Respond ONLY with a valid JSON object — no markdown fences, no preamble:
 
@@ -23,7 +24,10 @@ Respond ONLY with a valid JSON object — no markdown fences, no preamble:
     "pageType": "landing | portfolio | business | ecommerce | blog | government | other",
     "pageName": "short name for the page",
     "sections": ["hero", "features", "about", "contact", "footer"],
-    "tone": "professional | friendly | formal | modern"
+    "tone": "professional | friendly | formal | modern",
+    "audience": "who this page is for (one short phrase)",
+    "goal": "the primary action/outcome the page should drive (one short phrase)",
+    "brandVoice": "a few adjectives describing the desired voice"
   }
 }
 
@@ -32,7 +36,7 @@ Block the request (safe: false) if:
 - It is completely unrelated to website building
 - It is empty or nonsensical
 
-For all legitimate website build requests, set safe: true and populate intent.`
+For all legitimate website build requests, set safe: true and populate the full brief.`
 
 export interface GuardrailResult {
   blocked: boolean
