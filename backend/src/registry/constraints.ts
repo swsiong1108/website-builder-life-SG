@@ -20,6 +20,7 @@ export const DESIGN_GUIDELINES = [
   'Include exactly one Hero near the top.',
   'Every Section must contain real content — a Grid of Cards, a Timeline, an Accordion, Text, Stats or a CTA. Never a heading on its own.',
   'Use Alert ONLY for a genuine warning, status or important notice — never as a container for ordinary paragraph text. For normal copy use Text.',
+  'Do NOT use Image or Gallery — there are no real image files, so they render blank. Represent visual, portfolio, case-study or screenshot content as a Grid of Cards (title + short description) instead.',
   'For a closing "get in touch" / "work with us" / "contact" section, use a CTA (heading + button) or ContactInfo so there is a clear action — not a single sentence.',
   'Keep copy concise and specific to the brief; no lorem ipsum.',
   'Use at most one NotificationBanner, near the top.',

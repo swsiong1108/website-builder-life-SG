@@ -29,6 +29,10 @@ const ALWAYS = ['Section', 'Grid']
 const STRUCTURAL = ['Navbar', 'Hero', 'Footer']
 const KIND_COMPONENT: Record<string, string> = { navbar: 'Navbar', hero: 'Hero', footer: 'Footer' }
 
+// Image/Gallery need real asset URLs we don't have, so they always render blank.
+// Exclude them from generation; visual content becomes Cards instead.
+const CONTENT_EXCLUDED = [...STRUCTURAL, 'Image', 'Gallery']
+
 export const SectionState = Annotation.Root({
   index: Annotation<number>({ reducer: (_, y) => y, default: () => 0 }),
   id: Annotation<string>({ reducer: (_, y) => y, default: () => '' }),
@@ -70,7 +74,7 @@ async function retrieveNode(state: S) {
   const allowed = fixed
     ? [fixed]
     : Array.from(new Set([...retrieved, ...ALWAYS])).filter(
-        (n) => RENDERABLE_COMPONENTS.includes(n) && !STRUCTURAL.includes(n)
+        (n) => RENDERABLE_COMPONENTS.includes(n) && !CONTENT_EXCLUDED.includes(n)
       )
 
   return {
