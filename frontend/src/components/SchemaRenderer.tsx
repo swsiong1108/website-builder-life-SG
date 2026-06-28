@@ -517,14 +517,52 @@ export function RenderNode({ node }: { node: LayoutNode }) {
       return <TestimonialComp props={node.props} />
     case 'Divider':
       return <DividerComp />
+    case 'CTA':
+      return <CTAComp props={node.props} />
+    case 'Stat':
+      return <StatComp props={node.props} />
+    case 'PricingCard':
+      return <PricingCardComp props={node.props} />
+    case 'FeatureItem':
+      return <FeatureItemComp props={node.props} />
+    case 'List':
+      return <ListComp props={node.props} />
+    case 'Checklist':
+      return <ChecklistComp props={node.props} />
+    case 'Quote':
+      return <QuoteComp props={node.props} />
+    case 'LogoStrip':
+      return <LogoStripComp props={node.props} />
+    case 'ContactInfo':
+      return <ContactInfoComp props={node.props} />
+    case 'SocialLinks':
+      return <SocialLinksComp props={node.props} />
+    case 'Image':
+      return <ImageComp props={node.props} />
+    case 'Gallery':
+      return <GalleryComp props={node.props} />
+    case 'Newsletter':
+      return <NewsletterComp props={node.props} />
+    case 'TeamMember':
+      return <TeamMemberComp props={node.props} />
+    case 'Breadcrumb':
+      return <BreadcrumbComp props={node.props} />
     case 'Footer':
       return <FooterComp props={node.props} />
     // A bare Grid at top level (no Section wrapper) — render it inside a band.
     case 'Grid':
       return <SectionComp props={{}} children={[node]} />
     default:
-      return null
+      // Exhaustiveness guard: if a ComponentName has no case above, `node.component`
+      // is not `never` here and this line fails to compile — making catalog/renderer
+      // drift (which renders blank sections) a build error instead of a silent bug.
+      return assertNever(node.component)
   }
+}
+
+function assertNever(component: never): null {
+  console.warn('SchemaRenderer: unhandled component', component)
+  return null
 }
 
 export default function SchemaRenderer({ nodes }: { nodes: LayoutNode[] }) {
