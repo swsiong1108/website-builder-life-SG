@@ -16,6 +16,7 @@ import {
   Breadcrumb,
   Navbar,
   NavbarProps,
+  TextList,
 } from '@lifesg/react-design-system'
 
 /**
@@ -323,32 +324,27 @@ function FeatureItemComp({ props }: { props: Record<string, unknown> }) {
   )
 }
 
+// Adapter: simple string[] → real LifeSG TextList.Ul. List uses default disc
+// bullets; Checklist passes a custom check-mark icon via `bulletType`.
 function ListComp({ props }: { props: Record<string, unknown> }) {
   const bullets = Array.isArray(props.bullets) ? (props.bullets as string[]) : []
   return (
-    <ul style={{ paddingLeft: '1.25rem', margin: 0 }}>
+    <TextList.Ul>
       {bullets.map((b, i) => (
-        <li key={i} style={{ padding: '0.2rem 0' }}>
-          <Typography.BodyMD style={{ display: 'inline' }}>{b}</Typography.BodyMD>
-        </li>
+        <li key={i}>{b}</li>
       ))}
-    </ul>
+    </TextList.Ul>
   )
 }
 
 function ChecklistComp({ props }: { props: Record<string, unknown> }) {
   const checks = Array.isArray(props.checks) ? (props.checks as string[]) : []
   return (
-    <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+    <TextList.Ul bulletType={<span style={{ color: '#2e7d32', fontWeight: 700 }}>✓</span>}>
       {checks.map((c, i) => (
-        <li key={i} style={{ padding: '0.3rem 0' }}>
-          <Typography.BodyMD style={{ display: 'inline' }}>
-            <span style={{ color: '#2e7d32', fontWeight: 700 }}>✓ </span>
-            {c}
-          </Typography.BodyMD>
-        </li>
+        <li key={i}>{c}</li>
       ))}
-    </ul>
+    </TextList.Ul>
   )
 }
 
