@@ -25,6 +25,7 @@ export const DESIGN_GUIDELINES = [
   'Keep copy concise and specific to the brief; no lorem ipsum.',
   'Use at most one NotificationBanner, near the top.',
   'Section backgrounds are limited to white, light, or accent.',
+  'Design for mobile as well as desktop: prefer Grids of 2–3 columns (they stack to a single column on small screens), keep Navbar links to 4–6 short labels, and keep headings and copy short so they wrap cleanly on narrow viewports.',
 ].join(' ')
 
 export interface ConstraintResult {
